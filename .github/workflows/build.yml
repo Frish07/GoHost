@@ -1,4 +1,4 @@
-name: Build and test
+name: Build, test and release
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: gohost-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test-linux:
@@ -20,11 +24,24 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test -race -v ./...
-      - run: mkdir -p dist && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o dist/gohost .
+      - name: Build standalone Linux executable
+        env:
+          CGO_ENABLED: "0"
+          GOPROXY: "off"
+          GOSUMDB: "off"
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          test "$(go list -m all)" = "github.com/Frish07/GoHost"
+          mkdir -p dist
+          go build -mod=readonly -trimpath -ldflags="-s -w" -o dist/gohost .
+          go version -m dist/gohost
+          go version -m dist/gohost | grep 'CGO_ENABLED=0'
       - uses: actions/upload-artifact@v4
         with:
           name: GoHost-Linux-x64
           path: dist/gohost
+          if-no-files-found: error
 
   build-windows:
     runs-on: windows-latest
@@ -36,11 +53,85 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test -v ./...
-      - run: |
+      - name: Build standalone Windows executable
+        env:
+          CGO_ENABLED: "0"
+          GOPROXY: "off"
+          GOSUMDB: "off"
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          $modules = @(go list -m all)
+          if ($LASTEXITCODE -ne 0 -or $modules.Count -ne 1 -or $modules[0] -ne "github.com/Frish07/GoHost") {
+            throw "Unexpected third-party Go module"
+          }
           New-Item -ItemType Directory -Force dist
-          $env:CGO_ENABLED = "0"
-          go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/GoHost.exe .
+          go build -mod=readonly -trimpath -ldflags="-s -w -H=windowsgui" -o dist/GoHost.exe .
+          if ($LASTEXITCODE -ne 0) { throw "Go build failed" }
+          $info = go version -m dist/GoHost.exe
+          $info
+          if ($LASTEXITCODE -ne 0 -or -not ($info -match "CGO_ENABLED=0")) { throw "CGO was not disabled" }
+      - name: Start executable with only Windows system paths
+        run: |
+          $exe = (Resolve-Path dist/GoHost.exe).Path
+          $originalPath = $env:Path
+          try {
+            $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+            $process = Start-Process -FilePath $exe -ArgumentList "--help" -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "Portable executable failed to launch: $($process.ExitCode)" }
+          } finally {
+            $env:Path = $originalPath
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: GoHost-Windows-x64
           path: dist/GoHost.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: [test-linux, build-windows]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: GoHost-Windows-x64
+          path: release/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: GoHost-Linux-x64
+          path: release/linux
+      - name: Package assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp release/windows/GoHost.exe dist/GoHost.exe
+          chmod +x release/linux/gohost
+          tar -czf dist/GoHost-linux-x64.tar.gz -C release/linux gohost
+          (cd dist && sha256sum GoHost.exe GoHost-linux-x64.tar.gz > SHA256SUMS.txt)
+      - name: Publish version from VERSION
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$(tr -d '\r\n' < VERSION)"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid VERSION: $tag" >&2
+            exit 1
+          fi
+          if gh release view "$tag" --json tagName --jq .tagName >/dev/null 2>&1; then
+            echo "Release $tag already exists; increase VERSION to publish a new release."
+            exit 0
+          fi
+          gh release create "$tag" \
+            dist/GoHost.exe dist/GoHost-linux-x64.tar.gz dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "GoHost $tag" \
+            --notes "Portable GoHost for Windows 10/11 x64 and Linux x64. No Go, Docker, WSL, additional DLLs or installers required for the manager. Open GoHost.exe directly; the local UI uses the installed browser. Hosted apps need their own runtimes (e.g. Python or Node.js) and dependencies. Windows and Linux automated tests passed before publishing. Unsigned binary; SHA-256 checksums attached."
