@@ -1,0 +1,46 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -race -v ./...
+      - run: mkdir -p dist && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o dist/gohost .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoHost-Linux-x64
+          path: dist/gohost
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -v ./...
+      - run: |
+          New-Item -ItemType Directory -Force dist
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/GoHost.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoHost-Windows-x64
+          path: dist/GoHost.exe
