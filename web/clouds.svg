@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 300" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="sky" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#292763"/><stop offset=".55" stop-color="#242655"/><stop offset="1" stop-color="#131428"/></linearGradient>
+ <linearGradient id="mist" x1="0" x2="0" y2="1"><stop stop-color="#6669bc"/><stop offset=".65" stop-color="#383965"/><stop offset="1" stop-color="#18192e"/></linearGradient>
+ <linearGradient id="fade" x1="0" x2="0" y2="1"><stop stop-color="#101020" stop-opacity="0"/><stop offset="1" stop-color="#101020"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h1440v300H0z"/>
+<g filter="url(#soft)" fill="url(#mist)">
+ <path opacity=".6" d="M-20 142q30-42 70-27 28-45 84-26 52-56 106-19 46-19 75 29 60-10 100 48 30-22 70-5 41-53 96-36 37-54 99-26 33-15 65 17 42-11 65 40 77-18 134 27 59-42 112-27 35-51 88-31 73-64 123-15 52-25 91 19 40-19 94 18v179H-20z"/>
+ <path d="M-20 184q56-56 111-31 35-57 96-37 34-32 84-12 44-9 68 31 52-14 89 27 50-16 88 16 31-37 72-31 39-48 94-35 45-53 105-13 51-21 91 29 38-5 67 35 45-14 80 13 54-39 97-21 40-40 99-23 32-37 79-19 62-52 121-4v199H-20z"/>
+</g><path fill="url(#fade)" d="M0 125h1440v175H0z"/></svg>
