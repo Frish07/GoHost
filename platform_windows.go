@@ -217,7 +217,19 @@ func trayLoop(url string, background bool, done <-chan struct{}, quit func()) er
 	const exitID = 1002
 	var data notifyIcon
 	var h uintptr
-	icon, _, _ := user32.NewProc("LoadIconW").Call(0, 32512)
+	inst, _, _ := kernel.NewProc("GetModuleHandleW").Call(0)
+	// rsrc assigns ID 1 to the icon group embedded in the Windows executable.
+	icon, _, _ := user32.NewProc("LoadIconW").Call(inst, 1)
+	if icon == 0 {
+		icon, _, _ = user32.NewProc("LoadIconW").Call(0, 32512)
+	}
+	uiLanguage, _, _ := kernel.NewProc("GetUserDefaultUILanguage").Call()
+	trayText := func(ru, en string) string {
+		if uiLanguage&0x3ff == 0x19 {
+			return ru
+		}
+		return en
+	}
 	taskbar, _, _ := user32.NewProc("RegisterWindowMessageW").Call(ptr(wide("TaskbarCreated")))
 	addIcon := func() bool {
 		r, _, _ := shell32.NewProc("Shell_NotifyIconW").Call(0, uintptr(unsafe.Pointer(&data)))
@@ -234,9 +246,9 @@ func trayLoop(url string, background bool, done <-chan struct{}, quit func()) er
 				go openPanel(url)
 			case 0x0205, 0x007b:
 				menu, _, _ := user32.NewProc("CreatePopupMenu").Call()
-				user32.NewProc("AppendMenuW").Call(menu, 0, openID, ptr(wide("Открыть GoHost")))
+				user32.NewProc("AppendMenuW").Call(menu, 0, openID, ptr(wide(trayText("Открыть GoHost", "Open GoHost"))))
 				user32.NewProc("AppendMenuW").Call(menu, 0x800, 0, 0)
-				user32.NewProc("AppendMenuW").Call(menu, 0, exitID, ptr(wide("Выйти из GoHost")))
+				user32.NewProc("AppendMenuW").Call(menu, 0, exitID, ptr(wide(trayText("Выйти из GoHost", "Quit GoHost"))))
 				var pt point
 				user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&pt)))
 				user32.NewProc("SetForegroundWindow").Call(hwnd)
@@ -247,7 +259,7 @@ func trayLoop(url string, background bool, done <-chan struct{}, quit func()) er
 					go openPanel(url)
 				}
 				if selection == exitID {
-					r, _, _ := user32.NewProc("MessageBoxW").Call(hwnd, ptr(wide("Остановить все приложения и выйти из GoHost?")), ptr(wide("GoHost")), 0x24)
+					r, _, _ := user32.NewProc("MessageBoxW").Call(hwnd, ptr(wide(trayText("Остановить все приложения и выйти из GoHost?", "Stop all applications and quit GoHost?"))), ptr(wide("GoHost")), 0x24)
 					if r == 6 {
 						go quit()
 					}
@@ -271,7 +283,6 @@ func trayLoop(url string, background bool, done <-chan struct{}, quit func()) er
 		r, _, _ := user32.NewProc("DefWindowProcW").Call(hwnd, uintptr(msg), wparam, lparam)
 		return r
 	})
-	inst, _, _ := kernel.NewProc("GetModuleHandleW").Call(0)
 	name := wide("GoHostTray")
 	wc := windowClass{WndProc: wndProc, Instance: inst, Icon: icon, ClassName: name}
 	r, _, e := user32.NewProc("RegisterClassW").Call(uintptr(unsafe.Pointer(&wc)))
@@ -288,7 +299,7 @@ func trayLoop(url string, background bool, done <-chan struct{}, quit func()) er
 	data.Flags = 1 | 2 | 4
 	data.CallbackMessage = callback
 	data.Icon = icon
-	tip, _ := syscall.UTF16FromString("GoHost — локальный хостинг")
+	tip, _ := syscall.UTF16FromString(trayText("GoHost — локальный хостинг", "GoHost — local hosting"))
 	copy(data.Tip[:], tip)
 	if !addIcon() {
 		user32.NewProc("DestroyWindow").Call(h)
