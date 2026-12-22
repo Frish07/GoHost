@@ -9,17 +9,13 @@
 </head>
 <body>
 <div class="shell">
- <aside class="sidebar">
-   <div class="brand"><div class="logo">G</div><div><strong>GoHost</strong><small>LOCAL HOSTING</small></div></div>
-   <div class="nav-label">УПРАВЛЕНИЕ</div>
-   <nav>
-    <button class="nav active" id="homeNav"><span class="nav-icon">▦</span> Развёртывания</button>
-    <button class="nav" id="settingsNav"><span class="nav-icon">⚙</span> Настройки</button>
-   </nav>
-   <div class="sidebar-bottom"><span class="connection"><i></i> Локальная панель</span><small>127.0.0.1 · Без Docker</small></div>
- </aside>
+ <header class="mast">
+   <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6865ed"/><path d="M10 22a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.5 5.5 0 0 1 0 11h-7l3-4h5" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>GoHost</strong></div>
+   <nav aria-label="Основная навигация"><button class="nav" id="homeNav">Развёртывания</button><button class="nav" id="settingsNav">Настройки</button></nav>
+   <span class="connection"><i></i><span id="serviceStatus">Подключено</span></span>
+ </header>
  <main>
-  <header class="topbar"><span id="crumb">Развёртывания</span><div class="top-status"><span class="connection"><i></i> <span id="serviceStatus">Подключено</span></span></div></header>
+  <span id="crumb" hidden></span>
   <section id="screen" class="screen" aria-live="polite"></section>
  </main>
 </div>

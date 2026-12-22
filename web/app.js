@@ -8,7 +8,7 @@ const labels={running:"Работает",stopped:"Остановлено",failed
 let page="home",project=null,tab="console",folder="",rev=0,logCursor=0,pollBusy=false,toastTimer,config,view,editing=false,fileList=[];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const runtimeName=v=>R[v]?.[0]||v;
-const runtimeIcon=v=>'<span class="runtime-icon">'+esc(R[v]?.[1]||"EXE")+'</span>';
+const runtimeIcon = id => '<span class="runtime-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="/runtimes.svg#'+(Object.hasOwn(R,id)?id:"custom")+'"></use></svg></span>';
 const fmt=n=>!Number.isFinite(n)||n<=0?"0 Б":n<1024?Math.round(n)+" Б":n<1048576?(n/1024).toFixed(1)+" КиБ":n<1073741824?(n/1048576).toFixed(1)+" МиБ":(n/1073741824).toFixed(2)+" ГиБ";
 const duration=n=>!n?"—":n<60?n+" с":n<3600?Math.floor(n/60)+" мин":Math.floor(n/3600)+" ч "+Math.floor(n%3600/60)+" мин";
 const pct=n=>Math.max(0,Math.min(100,n||0));
@@ -36,10 +36,10 @@ async function home(){
  try{
   const d=await json("/api/projects");if(version!==rev||page!=="home")return;
   const list=d.projects,active=list.filter(v=>!stopped(v)).length,ram=list.reduce((s,v)=>s+v.ram,0),cpu=list.reduce((s,v)=>s+v.cpu,0),disk=list.reduce((s,v)=>s+v.disk,0);
-  if(!$("#homeMetrics"))screen.innerHTML='<div class="page-head"><div><h1>Развёртывания</h1><p>Запускайте и управляйте приложениями на этом компьютере.</p></div>'+button("+ Новое развёртывание","new","primary")+'</div><div class="metric-grid" id="homeMetrics"></div><section class="panel"><div class="panel-head"><h2>Приложения <span class="muted" id="projectCount"></span></h2></div><div id="projectTable"></div></section>';
+  if(!$("#homeMetrics"))screen.innerHTML='<section class="panel pool"><div class="panel-head"><h2>Пул ресурсов</h2><span class="muted">Локальный хост</span></div><div class="metric-grid" id="homeMetrics"></div></section><section class="panel"><div class="panel-head"><h2>Развёртывания <span class="count" id="projectCount"></span></h2>'+button("+ Новое развёртывание","new","primary")+'</div><div id="projectTable"></div></section>';
   $("#homeMetrics").innerHTML=metric("Память приложений",fmt(ram),"RAM компьютера: "+fmt(d.hostRam)+" / "+fmt(d.hostTotal),d.hostTotal?ram/d.hostTotal*100:0)+metric("CPU приложений",cpu.toFixed(1)+"%","Доля всех "+d.cores+" логических ядер",cpu)+metric("Хранилище проектов",fmt(disk),"Размер файлов проекта",null)+metric("Развёртывания",active+" / "+list.length,"Активно / всего",list.length?active/list.length*100:0);
-  $("#projectCount").textContent="("+list.length+")";
-  $("#projectTable").innerHTML=list.length?'<div class="table-wrap"><table><thead><tr><th>Название</th><th>Статус</th><th>Аптайм</th><th>Память</th><th>CPU</th><th>Хранилище</th><th></th></tr></thead><tbody>'+list.map(v=>'<tr><td><button class="project-name" data-action="open" data-id="'+v.id+'">'+runtimeIcon(v.runtime)+'<span>'+esc(v.name)+'<small>'+esc(runtimeName(v.runtime))+'</small></span></button></td><td>'+status(v)+'</td><td class="num">'+duration(v.uptime)+'</td><td class="num">'+fmt(v.ram)+'</td><td class="num">'+v.cpu.toFixed(1)+'%</td><td class="num">'+fmt(v.disk)+'</td><td>'+button(stopped(v)?"▶":"■",stopped(v)?"quick-start":"quick-stop","small",'data-id="'+v.id+'" title="'+(stopped(v)?"Запустить":"Остановить")+'"')+' '+button("→","open","small ghost",'data-id="'+v.id+'" aria-label="Открыть проект"')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><span class="empty-symbol">＋</span><strong>Добавьте первое приложение</strong><p>Создайте развёртывание, загрузите файлы бота и выберите среду выполнения.</p>'+button("Создать развёртывание","new","primary")+'</div>';
+  $("#projectCount").textContent=list.length;
+  $("#projectTable").innerHTML=list.length?'<div class="table-wrap"><table><thead><tr><th>Название</th><th>Статус</th><th>Время работы</th><th>Память</th><th>CPU</th><th>Хранилище</th><th></th></tr></thead><tbody>'+list.map(v=>'<tr><td><button class="project-name" data-action="open" data-id="'+v.id+'">'+runtimeIcon(v.runtime)+'<span>'+esc(v.name)+'<small>'+esc(runtimeName(v.runtime))+'</small></span></button></td><td>'+status(v)+'</td><td class="num">'+duration(v.uptime)+'</td><td class="num">'+fmt(v.ram)+'</td><td class="num">'+v.cpu.toFixed(1)+'%</td><td class="num">'+fmt(v.disk)+'</td><td>'+button(stopped(v)?"▶":"■",stopped(v)?"quick-start":"quick-stop","small",'data-id="'+v.id+'" title="'+(stopped(v)?"Запустить":"Остановить")+'"')+' '+button("→","open","small ghost",'data-id="'+v.id+'" aria-label="Открыть проект"')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><span class="empty-symbol">'+runtimeIcon("custom")+'</span><strong>Добавьте первое приложение</strong><p>Выберите среду выполнения и загрузите файлы проекта.</p></div>';
  }catch(e){if(version===rev)toast(e.message,true);}
 }
 async function settings(){
@@ -51,7 +51,7 @@ async function settings(){
 }
 function initConfig(){return {id:"",name:"",runtime:"python",entry:"bot.py",command:"",args:[],env:{},autoStart:false,restart:false};}
 function runtimeForm(c){
- return '<div class="runtime-grid">'+Object.entries(R).map(([id,a])=>'<button type="button" class="runtime '+(id===c.runtime?"selected":"")+'" data-runtime="'+id+'"><strong>'+a[1]+'</strong>'+esc(a[0])+'</button>').join("")+'</div><input type="hidden" name="runtime" value="'+esc(c.runtime)+'"><label class="field entry-field" '+(c.runtime==="custom"?"hidden":"")+'>Файл запуска<input name="entry" value="'+esc(c.entry)+'" placeholder="bot.py"><small>Путь относительно папки проекта. Для C++ / Rust укажите скомпилированный файл.</small></label><label class="field command-field" '+(c.runtime==="custom"?"":"hidden")+'>Исполняемый файл или путь<input name="command" value="'+esc(c.command)+'" placeholder="python.exe"></label><label class="field">Аргументы запуска<textarea name="args" rows="2" placeholder="Один аргумент в строке">'+esc(c.args?.join("\n")||"")+'</textarea></label>';
+ return '<div class="runtime-grid">'+Object.entries(R).map(([id,a])=>'<button type="button" class="runtime '+(id===c.runtime?"selected":"")+'" data-runtime="'+id+'">'+runtimeIcon(id)+''+esc(a[0])+'</button>').join("")+'</div><input type="hidden" name="runtime" value="'+esc(c.runtime)+'"><label class="field entry-field" '+(c.runtime==="custom"?"hidden":"")+'>Файл запуска<input name="entry" value="'+esc(c.entry)+'" placeholder="bot.py"><small>Путь относительно папки проекта. Для C++ / Rust укажите скомпилированный файл.</small></label><label class="field command-field" '+(c.runtime==="custom"?"":"hidden")+'>Исполняемый файл или путь<input name="command" value="'+esc(c.command)+'" placeholder="python.exe"></label><label class="field">Аргументы запуска<textarea name="args" rows="2" placeholder="Один аргумент в строке">'+esc(c.args?.join("\n")||"")+'</textarea></label>';
 }
 function configForm(c,create){
  return '<form id="configForm" class="stack"><label class="field">Название<input name="name" required maxlength="100" placeholder="telegram-bot" value="'+esc(c.name)+'"></label><label class="field">Среда выполнения</label>'+runtimeForm(c)+'<label class="check"><input type="checkbox" name="autoStart" '+(c.autoStart?"checked":"")+'><div><strong>Запускать приложение вместе с GoHost</strong></div></label><label class="check"><input type="checkbox" name="restart" '+(c.restart?"checked":"")+'><div><strong>Автоперезапуск</strong><small>После неожиданного завершения; с задержкой и ограничением попыток.</small></div></label><div class="form-actions">'+(create?button("Отмена","close-modal","ghost",'type="button"'):"")+'<button type="submit" class="primary">'+(create?"Создать развёртывание":"Сохранить изменения")+'</button></div></form>';
@@ -68,7 +68,7 @@ function wireConfig(form,c,create){
   const submit=f.querySelector("[type=submit]");submit.disabled=true;
   try{
    if(create){const created=await json("/api/projects",{method:"POST",json:v});modal.close();await openProject(created.id,"files");toast("Развёртывание создано");}
-   else{await json(apiPath(),{method:"PUT",json:v});config=v;toast("Настройки сохранены");await refreshProject();}
+   else{await json(apiPath(),{method:"PUT",json:v});config=v;$(".project-title .runtime-icon").outerHTML=runtimeIcon(v.runtime);toast("Настройки сохранены");await refreshProject();}
   }catch(err){toast(err.message,true);}finally{submit.disabled=false;}
  };
 }
@@ -82,7 +82,7 @@ async function openProject(id,newTab="console"){
 }
 function renderProject(){
  $("#crumb").textContent="Развёртывания / "+config.name;
- screen.innerHTML='<div class="page-head"><div class="project-title">'+runtimeIcon(config.runtime)+'<div><h1 id="projectTitle">'+esc(config.name)+'</h1><div id="projectState">'+status(view)+' <span class="muted"> · '+esc(runtimeName(config.runtime))+'</span></div></div></div><div class="actions" id="processActions"></div></div><div class="metric-grid" id="projectMetrics"></div><nav class="tabs">'+[["console","Консоль"],["files","Файлы"],["env","Окружение"],["backup","Резервная копия"],["project-settings","Настройки"]].map(([id,title])=>'<button class="tab '+(tab===id?"active":"")+'" data-action="tab" data-tab="'+id+'">'+title+'</button>').join("")+'</nav><div class="tab-content" id="tabContent"></div>';
+ screen.innerHTML='<div class="page-head"><div class="project-title">'+runtimeIcon(config.runtime)+'<div><h1 id="projectTitle">'+esc(config.name)+'</h1><div id="projectState">'+status(view)+' <span class="muted"> · '+esc(runtimeName(config.runtime))+'</span></div></div></div><div class="actions" id="processActions"></div></div><nav class="tabs">'+[["console","Консоль"],["files","Файлы"],["env","Окружение"],["backup","Резервная копия"],["project-settings","Настройки"]].map(([id,title])=>'<button class="tab '+(tab===id?"active":"")+'" data-action="tab" data-tab="'+id+'">'+title+'</button>').join("")+'</nav><div class="metric-grid" id="projectMetrics"></div><div class="tab-content" id="tabContent"></div>';
  updateStatus();renderTab();
 }
 function updateStatus(){
@@ -102,9 +102,18 @@ function selectTab(name){
  tab=name;folder="";editing=false;logCursor=0;
  $$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));renderTab();
 }
+const consoleTools = [
+ ["copy-logs","Копировать",'<rect x="7" y="7" width="11" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/>'],
+ ["download-logs","Скачать",'<path d="M10 2v11m-4-4 4 4 4-4M3 15v3h14v-3"/>'],
+ ["clear-logs","Очистить",'<path d="M3 5h14M7 5V3h6v2M5 5l1 13h8l1-13M8 8v7m4-7v7"/>']
+];
+function consoleToolbar(){
+ return consoleTools.map(([action,label,shape])=>button('<svg viewBox="0 0 20 20" aria-hidden="true">'+shape+'</svg>',action,"console-tool ghost",'title="'+label+'" aria-label="'+label+'"')).join("");
+}
 function renderTab(){
- const dest=$("#tabContent");if(!dest)return;
- if(tab==="console"){dest.innerHTML='<section class="panel console-panel"><div class="panel-head"><h2>Консоль <span class="muted">· Вывод приложения</span></h2><div class="actions">'+button("Копировать","copy-logs","small")+button("Скачать","download-logs","small")+button("Очистить","clear-logs","small ghost")+'</div></div><pre class="console" id="logs"></pre><form class="console-foot" id="consoleForm"><input id="consoleInput" placeholder="Ввод в приложение (stdin)" maxlength="8192" autocomplete="off"><button type="submit">Отправить</button></form></section>';
+ const dest=$("#tabContent");if(!dest)return;dest.classList.toggle("settings-layout",tab==="project-settings");
+ $("#projectMetrics").hidden=tab!=="console";
+ if(tab==="console"){dest.innerHTML='<section class="panel console-panel"><div class="panel-head"><h2>Консоль <span class="muted">· '+new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"short",year:"numeric"})+'</span></h2><div class="actions">'+consoleToolbar()+'</div></div><pre class="console" id="logs"></pre><form class="console-foot" id="consoleForm"><label for="consoleInput">Ввод в приложение</label><input id="consoleInput" placeholder="Введите строку для stdin" maxlength="8192" autocomplete="off"><button type="submit">Отправить</button></form></section>';
   $("#consoleForm").onsubmit=async e=>{e.preventDefault();const i=$("#consoleInput");try{await json(apiPath("input"),{method:"POST",json:{text:i.value}});i.value="";}catch(err){toast(err.message,true);}};logCursor=0;updateStatus();refreshLogs().catch(e=>toast(e.message,true));return;
  }
  if(tab==="files"){renderFiles();return;}
@@ -114,6 +123,36 @@ function renderTab(){
  }
  if(tab==="project-settings"){
   dest.innerHTML='<section class="panel"><div class="panel-head"><h2>Основные параметры и запуск</h2></div><div class="panel-body"><p class="hint">Изменения можно сохранять после остановки приложения.</p>'+configForm(config,false)+'</div></section><div class="split"><section class="panel"><div class="panel-head"><h2>Пакеты</h2></div><div class="panel-body"><p class="hint">Python — отдельное venv и requirements.txt; Node.js — npm install; Bun — bun install; Go — go mod download. Нужна установленная среда исполнения.</p>'+button("Установить зависимости","packages")+'</div></section><section class="panel"><div class="panel-head"><h2>GitHub</h2></div><form class="panel-body" id="gitForm"><label class="field">URL репозитория<input name="url" required type="url" placeholder="https://github.com/user/repo.git"></label><small class="hint">Клонирование через установленный Git в пустую папку проекта.</small><button type="submit">Клонировать</button></form></section></div><section class="panel danger-zone"><div class="panel-head"><h2>Удаление развёртывания</h2></div><div class="panel-body"><div class="page-head"><span class="hint">Удаляет настройки и все файлы проекта безвозвратно.</span>'+button("Удалить проект","delete-project","danger")+'</div></div></section>';
+  const form=$("#configForm");
+  const [general,launchPackages,danger]=dest.children;
+  const [packages,git]=launchPackages.children;
+  const menu=document.createElement("nav"),content=document.createElement("div");
+  menu.className="settings-menu";menu.setAttribute("aria-label","Настройки развёртывания");
+  content.className="settings-content";dest.innerHTML="";dest.append(menu,content);
+  content.append(general,packages,git,danger);
+  const title=general.querySelector("h2");
+  const fields=[...form.children];
+  const ident=document.createElement("label");
+  ident.className="field";ident.innerHTML='ID развёртывания<input readonly value="'+esc(config.id)+'">';
+  form.insertBefore(ident,fields[1]);
+  const panels=["Общие","Запуск","Пакеты","GitHub"];
+  function switchSection(index){
+   title.textContent=index===1?"Среда выполнения":"Общие";
+   general.hidden=index>1;packages.hidden=index!==2;git.hidden=index!==3;danger.hidden=index!==0;
+   ident.hidden=index!==0;
+   fields[0].hidden=index!==0;
+   fields.slice(1,-1).forEach(field=>field.hidden=index!==1);
+   if(index===1){
+    const custom=form.elements.runtime.value==="custom";
+    form.querySelector(".entry-field").hidden=custom;
+    form.querySelector(".command-field").hidden=!custom;
+   }
+   [...menu.children].forEach((item,i)=>item.setAttribute("aria-pressed",i===index));
+  }
+  panels.forEach((name,index)=>{
+   const item=document.createElement("button");item.textContent=name;item.onclick=()=>switchSection(index);menu.append(item);
+  });
+  switchSection(0);
   wireConfig($("#configForm"),config,false);
   $("#gitForm").onsubmit=async e=>{e.preventDefault();await command("git",{url:e.target.url.value},true);};return;
  }

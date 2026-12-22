@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="python" viewBox="0 0 32 32"><g fill="currentColor"><path d="M16 3C10 3 9 5 9 9h8v2H7c-6 0-7 12-1 13h3v-4q0-5 5-5h6q4 0 4-5V7q0-4-8-4Zm-3 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 13 6Z"/><path opacity=".68" d="M25 9h1c6 0 6 13 0 13H16v2h7q0 6-7 6t-7-5v-4q0-4 5-4h6q5 0 5-6Zm-6 16a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z"/></g></symbol>
+<symbol id="node" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><path d="m16 2 12 7v14l-12 7-12-7V9Z"/><path d="M11 21V11l10 10V11"/></g></symbol>
+<symbol id="java" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15h15v4a7 7 0 0 1-14 0Zm15 1h2q6 0 1 6h-4M5 28h20M14 12c-8-5 6-6 1-11m4 11c-2-3 4-4 3-7"/></g></symbol>
+<symbol id="php" viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="15" ry="9" fill="none" stroke="currentColor" stroke-width="2"/><text x="16" y="20" text-anchor="middle" fill="currentColor" font-family="sans-serif" font-size="12" font-style="italic" font-weight="bold">php</text></symbol>
+<symbol id="go" viewBox="0 0 32 32"><path d="M1 12h8M3 16h4M0 20h6" stroke="currentColor" stroke-width="2"/><text x="7" y="22" fill="currentColor" font-family="sans-serif" font-style="italic" font-weight="bold" font-size="16">Go</text></symbol>
+<symbol id="rust" viewBox="0 0 32 32"><g stroke="currentColor" fill="none"><circle cx="16" cy="16" r="12" stroke-width="3"/><circle cx="16" cy="16" r="14" stroke-width="3" stroke-dasharray="3 3"/></g><path d="M11 23V9h6q9 0 4 8l-3 1 5 5h-5l-4-6v6Zm3-12v4h3q5 0 2-4Z" fill="currentColor"/></symbol>
+<symbol id="cpp" viewBox="0 0 32 32"><path d="m16 2 12 7v14l-12 7-12-7V9Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 11a6 6 0 1 0 0 10m0-5h5m-2.5-2.5v5m4-2.5h5m-2.5-2.5v5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="lua" viewBox="0 0 32 32"><circle cx="14" cy="18" r="10" fill="currentColor"/><circle cx="26" cy="5" r="4" fill="currentColor"/><circle cx="18" cy="14" r="3" fill="#292942"/></symbol>
+<symbol id="bun" viewBox="0 0 32 32"><path d="M5 14Q8 10 16 4q2 3 9 7 7 5 3 12-4 7-16 5Q0 26 3 18Z" fill="currentColor"/><path d="m12 13 4-6m1 6 2-4m-9 11h2m8 0h2m-9 2q3 4 6 0" fill="none" stroke="#292942" stroke-width="2"/></symbol>
+<symbol id="custom" viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><rect x="3" y="6" width="26" height="20" rx="4"/><path d="m8 12 5 4-5 4m8 0h7"/></g></symbol>
+</svg>
